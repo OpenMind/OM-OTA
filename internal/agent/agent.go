@@ -33,7 +33,7 @@ var reSHA256 = regexp.MustCompile(`@sha256:([a-f0-9]{64})`)
 // defaultContainerDescriptions is the built-in set of managed containers.
 var defaultContainerDescriptions = map[string]string{
 	"om1":                 "OM1 main container running the robot OS",
-	"om1_sensor":          "OM1 sensor processing container handling sensor data",
+	"sensor":              "Sensor processing container handling sensor data",
 	"orchestrator":        "ROS2 Orchestrator service container managing ROS2 nodes",
 	"watchdog":            "ROS2 Watchdog service container monitoring system health",
 	"zenoh_bridge":        "Zenoh Bridge service container serving the communication between OM1 and ROS2",
