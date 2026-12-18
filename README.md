@@ -25,7 +25,7 @@ Docker operations are performed by shelling out to the `docker` and `docker-comp
 
 ### Managed containers
 
-The agent reports status for a built-in set of containers (om1, om1_sensor, orchestrator, watchdog, zenoh_bridge, grafana, prometheus, and others). The set can be refreshed at runtime from the server's `/info` endpoint.
+The agent reports status for a built-in set of containers (om1, sensor, orchestrator, watchdog, zenoh_bridge, grafana, prometheus, and others). The set can be refreshed at runtime from the server's `/info` endpoint.
 
 ## Build
 
