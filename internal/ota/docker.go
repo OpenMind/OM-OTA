@@ -86,10 +86,11 @@ func (d *DockerManager) StopDockerServices(compose map[string]any) error {
 
 	var stopped, failed []string
 	for serviceName, cfg := range services {
-		cn := containerName(serviceName, cfg)
-		if err := d.stopOne(serviceName, cn, &stopped); err != nil {
-			zap.S().Errorw("Error stopping service", "service", serviceName, "error", err)
-			failed = append(failed, serviceName)
+		for _, cn := range containersToStop(containerName(serviceName, cfg)) {
+			if err := d.stopOne(serviceName, cn, &stopped); err != nil {
+				zap.S().Errorw("Error stopping service", "service", serviceName, "container", cn, "error", err)
+				failed = append(failed, serviceName)
+			}
 		}
 	}
 
@@ -102,7 +103,7 @@ func (d *DockerManager) StopDockerServices(compose map[string]any) error {
 
 // stopOne stops/removes a single container, escalating from graceful to forced operations.
 func (d *DockerManager) stopOne(serviceName, cn string, stopped *[]string) error {
-	running, err := d.containerMatch(10*time.Second, "docker", "ps", "-q", "--filter", "name="+cn)
+	running, err := d.containerMatch(10*time.Second, "docker", "ps", "-q", "--filter", nameFilter(cn))
 	if err != nil {
 		return err
 	}
@@ -162,7 +163,7 @@ func (d *DockerManager) stopOne(serviceName, cn string, stopped *[]string) error
 		return fmt.Errorf("failed to force stop container %s: %s", cn, killRes.stderr)
 	}
 
-	exists, err := d.containerMatch(10*time.Second, "docker", "ps", "-a", "-q", "--filter", "name="+cn)
+	exists, err := d.containerMatch(10*time.Second, "docker", "ps", "-a", "-q", "--filter", nameFilter(cn))
 	if err != nil {
 		return err
 	}
@@ -431,21 +432,21 @@ func (d *DockerManager) cleanupOldImages() {
 // PauseDockerServices pauses the running containers in the compose config.
 func (d *DockerManager) PauseDockerServices(compose map[string]any) error {
 	return d.simpleServiceOp(compose, "pause", func(cn string) []string {
-		return []string{"docker", "ps", "-q", "--filter", "name=" + cn}
+		return []string{"docker", "ps", "-q", "--filter", nameFilter(cn)}
 	}, []string{"docker", "pause"}, 30*time.Second, "is not running")
 }
 
 // UnpauseDockerServices unpauses paused containers in the compose config.
 func (d *DockerManager) UnpauseDockerServices(compose map[string]any) error {
 	return d.simpleServiceOp(compose, "unpause", func(cn string) []string {
-		return []string{"docker", "ps", "-a", "-q", "--filter", "name=" + cn, "--filter", "status=paused"}
+		return []string{"docker", "ps", "-a", "-q", "--filter", nameFilter(cn), "--filter", "status=paused"}
 	}, []string{"docker", "unpause"}, 30*time.Second, "is not paused")
 }
 
 // RestartDockerServices restarts existing containers in the compose config.
 func (d *DockerManager) RestartDockerServices(compose map[string]any) error {
 	return d.simpleServiceOp(compose, "restart", func(cn string) []string {
-		return []string{"docker", "ps", "-a", "-q", "--filter", "name=" + cn}
+		return []string{"docker", "ps", "-a", "-q", "--filter", nameFilter(cn)}
 	}, []string{"docker", "restart"}, 60*time.Second, "not found")
 }
 
@@ -569,6 +570,19 @@ func servicesMap(compose map[string]any) map[string]any {
 		return nil
 	}
 	return s
+}
+
+var legacyContainerNames = map[string][]string{
+	"sensor":          {"om1_sensor"},
+	"video_processor": {"om1_video_processor"},
+}
+
+func containersToStop(cn string) []string {
+	return append([]string{cn}, legacyContainerNames[cn]...)
+}
+
+func nameFilter(cn string) string {
+	return "name=^/?" + regexp.QuoteMeta(cn) + "$"
 }
 
 // containerName returns the configured container_name for a service, falling
