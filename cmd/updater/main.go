@@ -29,14 +29,14 @@ func main() {
 		APIKey:            apiKey,
 		APIKeyID:          apiKeyID,
 		ECRCredentialsURL: ecrCredentialsURL,
+		QueueFile:         ".ota/updater_queue.json",
 	})
 	if err != nil {
 		zap.S().Errorw("Failed to initialize OTA updater", "error", err)
 		os.Exit(1)
 	}
 
-	base.WS.RegisterMessageCallback(base.OTAProcess)
-	base.WS.Start()
+	base.Start()
 
 	select {}
 }

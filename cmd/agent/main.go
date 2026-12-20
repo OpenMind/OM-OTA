@@ -33,6 +33,7 @@ func main() {
 		APIKey:            apiKey,
 		APIKeyID:          apiKeyID,
 		ECRCredentialsURL: ecrCredentialsURL,
+		QueueFile:         ".ota/agent_queue.json",
 	})
 	if err != nil {
 		zap.S().Errorw("Failed to initialize OTA agent", "error", err)
@@ -41,8 +42,7 @@ func main() {
 
 	a := agent.New(base, dockerStatusURL, apiKey, configSyncURL, configDir)
 
-	base.WS.RegisterMessageCallback(base.OTAProcess)
-	base.WS.Start()
+	base.Start()
 	a.Start()
 
 	select {}
