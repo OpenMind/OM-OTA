@@ -67,6 +67,7 @@ type Agent struct {
 	httpClient *http.Client
 
 	configSyncer *configsync.Syncer
+	autoUpdater  *autoUpdater
 }
 
 // containerStatus is the per-container record reported to the server.
@@ -118,6 +119,11 @@ func (a *Agent) Base() *ota.BaseOTA {
 	return a.base
 }
 
+// EnableAutoUpdate updates containers on their own while the robot charges.
+func (a *Agent) EnableAutoUpdate(opts AutoUpdateOptions) {
+	a.autoUpdater = newAutoUpdater(a, opts)
+}
+
 // Start launches the background info-fetch and status-report loops.
 func (a *Agent) Start() {
 	go a.fetchInfoLoop()
@@ -127,6 +133,10 @@ func (a *Agent) Start() {
 	if a.configSyncer != nil {
 		go a.syncConfigLoop()
 		zap.S().Infow("Started periodic config sync", "interval", configSyncInterval)
+	}
+	if a.autoUpdater != nil {
+		go a.autoUpdater.run()
+		zap.S().Infow("Started auto-update checks", "interval", autoUpdateInterval)
 	}
 }
 

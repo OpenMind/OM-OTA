@@ -186,8 +186,19 @@ func (d *DockerManager) stopOne(serviceName, cn string, stopped *[]string) error
 
 // StartDockerServices pulls images and starts the services via docker-compose.
 func (d *DockerManager) StartDockerServices(compose map[string]any) error {
-	services := servicesMap(compose)
-	if len(services) == 0 {
+	if err := d.PullDockerServices(compose); err != nil {
+		return err
+	}
+	if err := d.UpDockerServices(compose); err != nil {
+		return err
+	}
+	d.cleanupOldImages()
+	return nil
+}
+
+// PullDockerServices pulls the images of the services via docker-compose.
+func (d *DockerManager) PullDockerServices(compose map[string]any) error {
+	if len(servicesMap(compose)) == 0 {
 		zap.S().Warnw("No services defined in update YAML")
 		return nil
 	}
@@ -196,11 +207,7 @@ func (d *DockerManager) StartDockerServices(compose map[string]any) error {
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if rmErr := os.Remove(tempCompose); rmErr != nil && !os.IsNotExist(rmErr) {
-			zap.S().Warnw("Failed to clean up temporary compose file", "error", rmErr)
-		}
-	}()
+	defer removeTempCompose(tempCompose)
 
 	zap.S().Infow("Pulling Docker images...")
 	d.sendProgress("pulling", "Starting to pull Docker images", 30)
@@ -211,6 +218,21 @@ func (d *DockerManager) StartDockerServices(compose map[string]any) error {
 
 	zap.S().Infow("Successfully pulled Docker images")
 	d.sendProgress("pulled", "Successfully pulled Docker images", 70)
+	return nil
+}
+
+// UpDockerServices starts the services via docker-compose, without pulling.
+func (d *DockerManager) UpDockerServices(compose map[string]any) error {
+	if len(servicesMap(compose)) == 0 {
+		zap.S().Warnw("No services defined in update YAML")
+		return nil
+	}
+
+	tempCompose, err := d.createTempComposeFile(compose)
+	if err != nil {
+		return err
+	}
+	defer removeTempCompose(tempCompose)
 
 	zap.S().Infow("Starting Docker services...")
 	d.sendProgress("starting_services", "Starting Docker services", 80)
@@ -230,8 +252,13 @@ func (d *DockerManager) StartDockerServices(compose map[string]any) error {
 	}
 
 	zap.S().Infow("Successfully started services with docker-compose")
-	d.cleanupOldImages()
 	return nil
+}
+
+func removeTempCompose(path string) {
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		zap.S().Warnw("Failed to clean up temporary compose file", "error", err)
+	}
 }
 
 // RecreateDockerServices recreates the services via docker-compose, without pulling.
@@ -246,11 +273,7 @@ func (d *DockerManager) RecreateDockerServices(compose map[string]any) error {
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if rmErr := os.Remove(tempCompose); rmErr != nil && !os.IsNotExist(rmErr) {
-			zap.S().Warnw("Failed to clean up temporary compose file", "error", rmErr)
-		}
-	}()
+	defer removeTempCompose(tempCompose)
 
 	zap.S().Infow("Recreating Docker services with updated configuration...")
 	d.sendProgress("starting_services", "Recreating Docker services", 80)
