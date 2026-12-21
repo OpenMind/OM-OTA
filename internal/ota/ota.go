@@ -73,7 +73,6 @@ func New(opts Options) (*BaseOTA, error) {
 	return base, nil
 }
 
-// Start begins accepting commands and connects to the server.
 func (o *BaseOTA) Start() {
 	o.WS.RegisterMessageCallback(o.Queue.Handle)
 	o.WS.OnConnect(o.Queue.Announce)

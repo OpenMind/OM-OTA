@@ -20,7 +20,6 @@ const (
 	queueStatusAction = "queue_status"
 )
 
-// QueueItem describes a queued or running command in a queue snapshot.
 type QueueItem struct {
 	ID          string `json:"id"`
 	ServiceName string `json:"service_name"`
@@ -47,7 +46,6 @@ type queueState struct {
 	Pending []*queueEntry `json:"pending"`
 }
 
-// CommandQueue runs inbound OTA commands one at a time and reports its state.
 type CommandQueue struct {
 	mu          sync.Mutex
 	cond        *sync.Cond
@@ -61,7 +59,6 @@ type CommandQueue struct {
 	process  func(id string, message []byte)
 }
 
-// NewCommandQueue creates a queue persisted at path that hands commands to process.
 func NewCommandQueue(path string, ws wsSender, progress *ProgressReporter, process func(id string, message []byte)) *CommandQueue {
 	q := &CommandQueue{
 		path:     path,
@@ -73,13 +70,11 @@ func NewCommandQueue(path string, ws wsSender, progress *ProgressReporter, proce
 	return q
 }
 
-// Start restores any persisted commands and launches the worker.
 func (q *CommandQueue) Start() {
 	q.load()
 	go q.run()
 }
 
-// Handle accepts one inbound WebSocket message.
 func (q *CommandQueue) Handle(message []byte) {
 	var data map[string]any
 	if err := json.Unmarshal(message, &data); err != nil {
@@ -124,7 +119,6 @@ func (q *CommandQueue) Handle(message []byte) {
 	})
 }
 
-// Enqueue adds a command unless it is already known or the same work is already waiting.
 func (q *CommandQueue) Enqueue(entry *queueEntry) {
 	q.mu.Lock()
 
@@ -152,7 +146,6 @@ func (q *CommandQueue) Enqueue(entry *queueEntry) {
 	q.Broadcast()
 }
 
-// Cancel removes a waiting command. A running command cannot be cancelled.
 func (q *CommandQueue) Cancel(id string) {
 	q.mu.Lock()
 
@@ -179,7 +172,6 @@ func (q *CommandQueue) Cancel(id string) {
 	q.Broadcast()
 }
 
-// Announce reports a command interrupted by a restart and broadcasts the queue.
 func (q *CommandQueue) Announce() {
 	q.mu.Lock()
 	interrupted := q.interrupted
@@ -194,7 +186,6 @@ func (q *CommandQueue) Announce() {
 	q.Broadcast()
 }
 
-// Broadcast sends the current queue snapshot.
 func (q *CommandQueue) Broadcast() {
 	if q.ws == nil || !q.ws.IsConnected() {
 		return
@@ -209,7 +200,6 @@ func (q *CommandQueue) Broadcast() {
 	q.ws.SendMessage(payload)
 }
 
-// Snapshot returns the queue state without command payloads.
 func (q *CommandQueue) Snapshot() queueSnapshot {
 	q.mu.Lock()
 	defer q.mu.Unlock()

@@ -18,6 +18,7 @@ func main() {
 	serverURL := config.GetEnv("OTA_AGENT_SERVER_URL", "wss://api.openmind.com/api/core/ota/agent")
 	dockerStatusURL := config.GetEnv("DOCKER_STATUS_URL", "https://api.openmind.com/api/core/ota/agent/docker")
 	ecrCredentialsURL := config.GetEnv("ECR_CREDENTIALS_URL", "https://api.openmind.com/api/core/ota/ecr/credentials")
+	queueFile := config.GetEnv("OTA_AGENT_QUEUE_FILE", ".ota/agent_queue.json")
 	configSyncURL := config.GetEnv("CONFIG_SYNC_URL", "https://api.openmind.com/api/core/ota/config/manifest")
 	configDir := config.GetEnv("OM1_CONFIG_DIR", "/home/openmind/om1/om1/config")
 	apiKey := os.Getenv("OM_API_KEY")
@@ -33,7 +34,7 @@ func main() {
 		APIKey:            apiKey,
 		APIKeyID:          apiKeyID,
 		ECRCredentialsURL: ecrCredentialsURL,
-		QueueFile:         ".ota/agent_queue.json",
+		QueueFile:         queueFile,
 	})
 	if err != nil {
 		zap.S().Errorw("Failed to initialize OTA agent", "error", err)

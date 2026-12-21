@@ -63,7 +63,6 @@ func (p *ProgressReporter) SendProgressUpdate(status, message string, progress i
 	p.send(frame, status, message, progress)
 }
 
-// SendProgressFor emits an ota_progress frame for an operation other than the current one.
 func (p *ProgressReporter) SendProgressFor(id, serviceName, action, status, message string, progress int) {
 	p.send(progressFrame{ID: id, ServiceName: serviceName, Action: action}, status, message, progress)
 }

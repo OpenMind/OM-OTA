@@ -51,6 +51,7 @@ Configuration is provided via environment variables.
 export OM_API_KEY="your-api-key"
 export OM_API_KEY_ID="your-api-key-id"
 export OTA_AGENT_SERVER_URL="wss://api.openmind.com/api/core/ota/agent"
+export OTA_AGENT_QUEUE_FILE=".ota/agent_queue.json"
 export DOCKER_STATUS_URL="https://api.openmind.com/api/core/ota/agent/docker"
 # optional:
 export ECR_CREDENTIALS_URL="https://api.openmind.com/api/core/ota/ecr/credentials"
@@ -62,6 +63,7 @@ export ECR_CREDENTIALS_URL="https://api.openmind.com/api/core/ota/ecr/credential
 export OM_API_KEY="your-api-key"
 export OM_API_KEY_ID="your-api-key-id"
 export OTA_UPDATER_SERVER_URL="wss://api.openmind.com/api/core/ota/updater"
+export OTA_UPDATER_QUEUE_FILE=".ota/updater_queue.json"
 ```
 
 ### Terminal (host-native, not Docker)

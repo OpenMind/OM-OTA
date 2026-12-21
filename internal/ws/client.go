@@ -55,7 +55,6 @@ func (c *Client) RegisterMessageCallback(cb MessageCallback) {
 	c.callback = cb
 }
 
-// OnConnect sets a handler invoked each time a connection is established.
 func (c *Client) OnConnect(cb func()) {
 	c.onConnect = cb
 }
