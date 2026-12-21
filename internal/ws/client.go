@@ -22,8 +22,9 @@ type MessageCallback func(message []byte)
 
 // Client is a reconnecting WebSocket client.
 type Client struct {
-	url      string
-	callback MessageCallback
+	url       string
+	callback  MessageCallback
+	onConnect func()
 
 	sendCh chan []byte
 
@@ -54,6 +55,10 @@ func (c *Client) RegisterMessageCallback(cb MessageCallback) {
 	c.callback = cb
 }
 
+func (c *Client) OnConnect(cb func()) {
+	c.onConnect = cb
+}
+
 // Start launches the background connection-management goroutine.
 func (c *Client) Start() {
 	c.running.Store(true)
@@ -75,6 +80,10 @@ func (c *Client) runLoop() {
 
 		c.setConn(conn)
 		zap.S().Infow("Connection established", "url", redactURL(c.url))
+
+		if c.onConnect != nil {
+			go c.onConnect()
+		}
 
 		connDone := make(chan struct{})
 		go c.readLoop(conn, connDone)

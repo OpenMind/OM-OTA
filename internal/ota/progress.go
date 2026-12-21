@@ -19,6 +19,7 @@ type wsSender interface {
 // progressFrame is the JSON payload sent for each progress update.
 type progressFrame struct {
 	Type        string `json:"type"`
+	ID          string `json:"id,omitempty"`
 	Status      string `json:"status"`
 	Message     string `json:"message"`
 	Progress    int    `json:"progress"`
@@ -35,9 +36,9 @@ type ProgressReporter struct {
 }
 
 // SetOperation records the operation whose progress is reported from now on.
-func (p *ProgressReporter) SetOperation(serviceName, action string) {
+func (p *ProgressReporter) SetOperation(id, serviceName, action string) {
 	p.mu.Lock()
-	p.operation = progressFrame{ServiceName: serviceName, Action: action}
+	p.operation = progressFrame{ID: id, ServiceName: serviceName, Action: action}
 	p.mu.Unlock()
 }
 
@@ -56,8 +57,19 @@ func (p *ProgressReporter) SetWSClient(ws wsSender) {
 // SendProgressUpdate emits an ota_progress frame.
 func (p *ProgressReporter) SendProgressUpdate(status, message string, progress int) {
 	p.mu.RLock()
-	ws := p.ws
 	frame := p.operation
+	p.mu.RUnlock()
+
+	p.send(frame, status, message, progress)
+}
+
+func (p *ProgressReporter) SendProgressFor(id, serviceName, action, status, message string, progress int) {
+	p.send(progressFrame{ID: id, ServiceName: serviceName, Action: action}, status, message, progress)
+}
+
+func (p *ProgressReporter) send(frame progressFrame, status, message string, progress int) {
+	p.mu.RLock()
+	ws := p.ws
 	p.mu.RUnlock()
 
 	if ws == nil {

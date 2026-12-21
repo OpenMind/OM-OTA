@@ -17,6 +17,7 @@ type Options struct {
 	APIKeyID          string
 	ECRCredentialsURL string
 	UpdatesDir        string // defaults to ".ota"
+	QueueFile         string
 }
 
 // BaseOTA wires together the WebSocket client, progress reporter, file manager,
@@ -29,6 +30,7 @@ type BaseOTA struct {
 	Docker   *DockerManager
 	Actions  *ActionHandlers
 	WS       *ws.Client
+	Queue    *CommandQueue
 
 	downloader      *s3.Downloader
 	processCallback func(message []byte)
@@ -57,7 +59,7 @@ func New(opts Options) (*BaseOTA, error) {
 	wsClient := ws.NewClient(buildWSURL(opts))
 	progress.SetWSClient(wsClient)
 
-	return &BaseOTA{
+	base := &BaseOTA{
 		opts:       opts,
 		Progress:   progress,
 		Files:      files,
@@ -65,7 +67,17 @@ func New(opts Options) (*BaseOTA, error) {
 		Actions:    actions,
 		WS:         wsClient,
 		downloader: downloader,
-	}, nil
+	}
+	base.Queue = NewCommandQueue(opts.QueueFile, wsClient, progress, base.OTAProcess)
+
+	return base, nil
+}
+
+func (o *BaseOTA) Start() {
+	o.WS.RegisterMessageCallback(o.Queue.Handle)
+	o.WS.OnConnect(o.Queue.Announce)
+	o.Queue.Start()
+	o.WS.Start()
 }
 
 // buildWSURL appends the API credentials as query parameters
@@ -83,8 +95,8 @@ func (o *BaseOTA) Downloader() *s3.Downloader {
 	return o.downloader
 }
 
-// OTAProcess parses and dispatches a single inbound WebSocket message.
-func (o *BaseOTA) OTAProcess(message []byte) {
+// OTAProcess parses and dispatches a single queued command.
+func (o *BaseOTA) OTAProcess(id string, message []byte) {
 	zap.S().Infow("Received OTA message", "message", string(message))
 
 	var data map[string]any
@@ -109,7 +121,7 @@ func (o *BaseOTA) OTAProcess(message []byte) {
 
 	zap.S().Infow("Processing action", "action", action, "service", serviceName)
 
-	o.Progress.SetOperation(serviceName, action)
+	o.Progress.SetOperation(id, serviceName, action)
 
 	switch action {
 	case "upgrade":
