@@ -30,7 +30,6 @@ func isAutoUpdate(data map[string]any) bool {
 	return auto
 }
 
-// SetAutoUpdateGate sets the check that must pass before an automatic update touches a container.
 func (a *ActionHandlers) SetAutoUpdateGate(gate func() bool) {
 	a.autoUpdateGate = gate
 }
@@ -229,7 +228,6 @@ func (a *ActionHandlers) waitUntilStable(compose map[string]any) error {
 	}
 }
 
-// HasStoredConfig reports whether a service was installed through OTA with the given image.
 func (m *FileManager) HasStoredConfig(serviceName, image string) bool {
 	data, err := os.ReadFile(filepath.Join(m.updatesDir, serviceName+"_latest.yaml"))
 	if err != nil {
@@ -251,7 +249,6 @@ type ContainerInfo struct {
 	Health       string
 }
 
-// Inspect returns the state of a container and the digests of the image it runs.
 func (d *DockerManager) Inspect(name string) (ContainerInfo, error) {
 	var containers []struct {
 		Image        string
@@ -309,7 +306,6 @@ func inspectJSON(out any, kind, name string) error {
 	return json.Unmarshal([]byte(res.stdout), out)
 }
 
-// ImageID returns the ID of a local image, or "" when it is not on disk.
 func (d *DockerManager) ImageID(ref string) string {
 	var images []struct{ Id string }
 	if err := inspectJSON(&images, "image", ref); err != nil || len(images) == 0 {
@@ -318,7 +314,6 @@ func (d *DockerManager) ImageID(ref string) string {
 	return images[0].Id
 }
 
-// TagImage points ref at an image that is already on disk.
 func (d *DockerManager) TagImage(imageID, ref string) error {
 	res, err := runCommand(10*time.Second, "", "docker", "tag", imageID, ref)
 	if err != nil {
@@ -330,7 +325,6 @@ func (d *DockerManager) TagImage(imageID, ref string) error {
 	return nil
 }
 
-// UntagImage removes ref, leaving the image to the next cleanup if nothing else uses it.
 func (d *DockerManager) UntagImage(ref string) {
 	res, err := runCommand(30*time.Second, "", "docker", "rmi", "--no-prune", ref)
 	if err != nil || res.timedOut || res.code != 0 {

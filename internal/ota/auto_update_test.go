@@ -8,7 +8,6 @@ import (
 	"time"
 )
 
-// Stands in for docker and docker-compose: each file in $FAKE_DOCKER is part of the state.
 const fakeDocker = `#!/bin/sh
 cd "$FAKE_DOCKER"
 [ "${0##*/}" = docker-compose ] && set -- compose "$@"

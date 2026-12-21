@@ -196,7 +196,6 @@ func (d *DockerManager) StartDockerServices(compose map[string]any) error {
 	return nil
 }
 
-// PullDockerServices pulls the images of the services via docker-compose.
 func (d *DockerManager) PullDockerServices(compose map[string]any) error {
 	if len(servicesMap(compose)) == 0 {
 		zap.S().Warnw("No services defined in update YAML")
@@ -221,7 +220,6 @@ func (d *DockerManager) PullDockerServices(compose map[string]any) error {
 	return nil
 }
 
-// UpDockerServices starts the services via docker-compose, without pulling.
 func (d *DockerManager) UpDockerServices(compose map[string]any) error {
 	if len(servicesMap(compose)) == 0 {
 		zap.S().Warnw("No services defined in update YAML")

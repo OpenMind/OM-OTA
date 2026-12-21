@@ -144,7 +144,6 @@ func parseEnvFile(path string) map[string]string {
 	return result
 }
 
-// WriteFileAtomic replaces path with data through a temp file and a rename.
 func WriteFileAtomic(path string, data []byte) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {

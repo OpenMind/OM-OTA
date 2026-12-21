@@ -119,7 +119,6 @@ func (a *Agent) Base() *ota.BaseOTA {
 	return a.base
 }
 
-// EnableAutoUpdate updates containers on their own while the robot charges.
 func (a *Agent) EnableAutoUpdate(opts AutoUpdateOptions) {
 	a.autoUpdater = newAutoUpdater(a, opts)
 }

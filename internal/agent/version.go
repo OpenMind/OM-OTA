@@ -66,7 +66,6 @@ func (v version) compare(other version) int {
 	return slices.Compare(v.beta, other.beta)
 }
 
-// updateTarget returns the version a container should move to, if any.
 func updateTarget(channel, tag string, digests []string, versions map[string]publishedVersion) (publishedVersion, bool) {
 	if channel == channelLatest {
 		target, ok := versions[channelLatest]

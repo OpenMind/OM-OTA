@@ -91,7 +91,6 @@ func (o *BaseOTA) SetProcessCallback(cb func(message []byte)) {
 	o.processCallback = cb
 }
 
-// SetUpgradeCallback registers a callback invoked with the outcome of each upgrade.
 func (o *BaseOTA) SetUpgradeCallback(cb func(data map[string]any, outcome UpgradeOutcome)) {
 	o.upgradeCallback = cb
 }
