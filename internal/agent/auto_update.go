@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	autoUpdateInterval   = time.Minute
+	autoUpdateInterval   = 5 * time.Minute
 	autoUpdateRetryDelay = 6 * time.Hour
 	orchestratorService  = "orchestrator"
 )
