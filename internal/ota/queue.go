@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sync"
 	"time"
 
@@ -222,6 +221,12 @@ func (q *CommandQueue) Snapshot() queueSnapshot {
 	return snapshot
 }
 
+func (q *CommandQueue) Idle() bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return q.running == nil && len(q.pending) == 0
+}
+
 func (q *CommandQueue) run() {
 	for {
 		q.mu.Lock()
@@ -303,29 +308,8 @@ func (q *CommandQueue) persistLocked() {
 		return
 	}
 
-	dir := filepath.Dir(q.path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		zap.S().Warnw("Failed to create OTA queue directory", "path", dir, "error", err)
-		return
-	}
-
-	tmp, err := os.CreateTemp(dir, filepath.Base(q.path)+".*.tmp")
-	if err != nil {
+	if err := WriteFileAtomic(q.path, payload); err != nil {
 		zap.S().Warnw("Failed to write OTA queue", "path", q.path, "error", err)
-		return
-	}
-
-	_, writeErr := tmp.Write(payload)
-	closeErr := tmp.Close()
-	if writeErr != nil || closeErr != nil {
-		_ = os.Remove(tmp.Name())
-		zap.S().Warnw("Failed to write OTA queue", "path", q.path, "error", errors.Join(writeErr, closeErr))
-		return
-	}
-
-	if err := os.Rename(tmp.Name(), q.path); err != nil {
-		_ = os.Remove(tmp.Name())
-		zap.S().Warnw("Failed to replace OTA queue", "path", q.path, "error", err)
 	}
 }
 

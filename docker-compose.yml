@@ -17,6 +17,7 @@ services:
       - /usr/bin/docker:/usr/local/bin/docker:ro
       - /usr/local/bin/docker-compose:/usr/local/bin/docker-compose:ro
       - ./.ota:/app/.ota
+      - ./data:/app/data
     network_mode: host
     command: ["agent"]
     logging:

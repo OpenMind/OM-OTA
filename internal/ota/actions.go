@@ -2,6 +2,7 @@ package ota
 
 import (
 	"fmt"
+	"time"
 
 	"go.uber.org/zap"
 
@@ -10,26 +11,31 @@ import (
 
 // ActionHandlers implements the OTA action types (upgrade/start/stop/...).
 type ActionHandlers struct {
-	docker     *DockerManager
-	progress   *ProgressReporter
-	files      *FileManager
-	ecr        *ECRHandler
-	downloader *s3.Downloader
+	docker         *DockerManager
+	progress       *ProgressReporter
+	files          *FileManager
+	ecr            *ECRHandler
+	downloader     *s3.Downloader
+	autoUpdateGate func() bool
+	healthWindow   time.Duration
+	healthInterval time.Duration
 }
 
 // NewActionHandlers wires the handlers with their collaborators.
 func NewActionHandlers(docker *DockerManager, progress *ProgressReporter, files *FileManager, ecr *ECRHandler, downloader *s3.Downloader) *ActionHandlers {
 	return &ActionHandlers{
-		docker:     docker,
-		progress:   progress,
-		files:      files,
-		ecr:        ecr,
-		downloader: downloader,
+		docker:         docker,
+		progress:       progress,
+		files:          files,
+		ecr:            ecr,
+		downloader:     downloader,
+		healthWindow:   time.Minute,
+		healthInterval: 5 * time.Second,
 	}
 }
 
 // HandleUpgrade downloads, verifies and applies an upgrade described by data.
-func (a *ActionHandlers) HandleUpgrade(data map[string]any, serviceName string) {
+func (a *ActionHandlers) HandleUpgrade(data map[string]any, serviceName string) UpgradeOutcome {
 	tag := getString(data, "tag")
 	s3URL := getString(data, "s3_url")
 	checksum := getString(data, "checksum")
@@ -37,7 +43,7 @@ func (a *ActionHandlers) HandleUpgrade(data map[string]any, serviceName string) 
 	if tag == "" || s3URL == "" || checksum == "" {
 		zap.S().Errorw("Invalid upgrade message: missing required fields (tag, s3_url, checksum)")
 		a.progress.SendProgressUpdate("error", "Missing required fields for upgrade action", 0)
-		return
+		return UpgradeFailed
 	}
 
 	zap.S().Infow("OTA upgrade details", "tag", tag, "s3_url", s3URL, "checksum", checksum, "service", serviceName)
@@ -46,7 +52,7 @@ func (a *ActionHandlers) HandleUpgrade(data map[string]any, serviceName string) 
 	if err != nil {
 		zap.S().Errorw("Failed to download or verify YAML file from S3", "error", err)
 		a.progress.SendProgressUpdate("download_error", "Failed to download or verify YAML file from S3", 0)
-		return
+		return UpgradeFailed
 	}
 
 	zap.S().Infow("Successfully downloaded and verified YAML file", "path", localPath)
@@ -55,14 +61,21 @@ func (a *ActionHandlers) HandleUpgrade(data map[string]any, serviceName string) 
 		zap.S().Warnw("Failed to download schema", "error", err)
 	}
 
+	defer a.files.CleanupTempFile(localPath)
+
 	env := a.resolveEnv(data, serviceName, tag)
+	if isAutoUpdate(data) {
+		return a.applyAutoUpdate(serviceName, yamlContent, localPath, tag, env)
+	}
+
 	if err := a.files.UpdateEnvFile(serviceName, tag, env); err != nil {
 		zap.S().Warnw("Failed to update env file", "error", err)
 	}
 
-	a.applyOTAUpdate(serviceName, yamlContent, localPath, tag)
-
-	a.files.CleanupTempFile(localPath)
+	if !a.applyOTAUpdate(serviceName, yamlContent, localPath, tag) {
+		return UpgradeFailed
+	}
+	return UpgradeSucceeded
 }
 
 // HandleConfigUpdate applies a configuration update by stopping the service, updating env vars, and restarting it.
@@ -208,19 +221,25 @@ func (a *ActionHandlers) simpleAction(
 	a.progress.SendProgressUpdate("completed", fmt.Sprintf("Successfully %s service %s", pastTense, serviceName), 100)
 }
 
-// applyOTAUpdate performs the stop -> ecr login -> store -> start sequence.
+// applyOTAUpdate performs the pull -> stop -> store -> start sequence.
 func (a *ActionHandlers) applyOTAUpdate(serviceName string, yamlContent map[string]any, tempYAMLPath, tag string) bool {
-	zap.S().Infow("Applying OTA update", "tag", tag)
-	a.progress.SendProgressUpdate("starting", "Starting OTA update "+tag, 0)
-
-	zap.S().Infow("Stopping current Docker services...")
-	a.progress.SendProgressUpdate("stopping", "Stopping current Docker services", 10)
-	if err := a.docker.StopDockerServices(yamlContent); err != nil {
-		msg := fmt.Sprintf("Failed to stop Docker services: %v", err)
-		zap.S().Errorw(msg)
-		a.progress.SendProgressUpdate("error", msg, 10)
+	if !a.pullUpdate(yamlContent, tag) {
 		return false
 	}
+
+	if err := a.swapServices(serviceName, yamlContent, tempYAMLPath, tag); err != nil {
+		zap.S().Errorw(err.Error())
+		a.progress.SendProgressUpdate("error", err.Error(), 80)
+		return false
+	}
+
+	a.finishUpdate(tag)
+	return true
+}
+
+func (a *ActionHandlers) pullUpdate(yamlContent map[string]any, tag string) bool {
+	zap.S().Infow("Applying OTA update", "tag", tag)
+	a.progress.SendProgressUpdate("starting", "Starting OTA update "+tag, 0)
 
 	if ecrImage := a.ecr.CheckImagePrivacy(yamlContent); ecrImage != "" {
 		if !a.ecr.LoginWithCredentials(ecrImage) {
@@ -228,24 +247,37 @@ func (a *ActionHandlers) applyOTAUpdate(serviceName string, yamlContent map[stri
 		}
 	}
 
-	a.progress.SendProgressUpdate("storing", "Storing update files", 20)
-	if err := a.files.StoreUpdateFiles(serviceName, tag, tempYAMLPath); err != nil {
+	if err := a.docker.PullDockerServices(yamlContent); err != nil {
 		zap.S().Errorw(err.Error())
-		a.progress.SendProgressUpdate("error", err.Error(), 20)
+		a.progress.SendProgressUpdate("error", err.Error(), 30)
 		return false
+	}
+	return true
+}
+
+func (a *ActionHandlers) swapServices(serviceName string, yamlContent map[string]any, yamlPath, tag string) error {
+	zap.S().Infow("Stopping current Docker services...")
+	a.progress.SendProgressUpdate("stopping", "Stopping current Docker services", 72)
+	if err := a.docker.StopDockerServices(yamlContent); err != nil {
+		return fmt.Errorf("Failed to stop Docker services: %w", err)
+	}
+
+	a.progress.SendProgressUpdate("storing", "Storing update files", 75)
+	if err := a.files.StoreUpdateFiles(serviceName, tag, yamlPath); err != nil {
+		return err
 	}
 
 	zap.S().Infow("Starting updated Docker services...")
-	if err := a.docker.StartDockerServices(yamlContent); err != nil {
-		msg := fmt.Sprintf("Failed to start Docker services: %v", err)
-		zap.S().Errorw(msg)
-		a.progress.SendProgressUpdate("error", msg, 80)
-		return false
+	if err := a.docker.UpDockerServices(yamlContent); err != nil {
+		return fmt.Errorf("Failed to start Docker services: %w", err)
 	}
+	return nil
+}
 
+func (a *ActionHandlers) finishUpdate(tag string) {
+	a.docker.cleanupOldImages()
 	zap.S().Infow("Successfully applied OTA update", "tag", tag)
 	a.progress.SendProgressUpdate("completed", "Successfully applied OTA update "+tag, 100)
-	return true
 }
 
 // resolveYAML returns the compose config from data["yaml_content"], or falls

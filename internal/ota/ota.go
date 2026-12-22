@@ -34,6 +34,7 @@ type BaseOTA struct {
 
 	downloader      *s3.Downloader
 	processCallback func(message []byte)
+	upgradeCallback func(data map[string]any, outcome UpgradeOutcome)
 }
 
 // New constructs a BaseOTA from opts.
@@ -90,6 +91,10 @@ func (o *BaseOTA) SetProcessCallback(cb func(message []byte)) {
 	o.processCallback = cb
 }
 
+func (o *BaseOTA) SetUpgradeCallback(cb func(data map[string]any, outcome UpgradeOutcome)) {
+	o.upgradeCallback = cb
+}
+
 // Downloader exposes the S3 downloader (used by the agent for schema lookups).
 func (o *BaseOTA) Downloader() *s3.Downloader {
 	return o.downloader
@@ -125,7 +130,10 @@ func (o *BaseOTA) OTAProcess(id string, message []byte) {
 
 	switch action {
 	case "upgrade":
-		o.Actions.HandleUpgrade(data, serviceName)
+		outcome := o.Actions.HandleUpgrade(data, serviceName)
+		if o.upgradeCallback != nil {
+			o.upgradeCallback(data, outcome)
+		}
 	case "update_config":
 		o.Actions.HandleConfigUpdate(data, serviceName)
 	case "stop":

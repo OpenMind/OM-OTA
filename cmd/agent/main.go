@@ -18,9 +18,13 @@ func main() {
 	serverURL := config.GetEnv("OTA_AGENT_SERVER_URL", "wss://api.openmind.com/api/core/ota/agent")
 	dockerStatusURL := config.GetEnv("DOCKER_STATUS_URL", "https://api.openmind.com/api/core/ota/agent/docker")
 	ecrCredentialsURL := config.GetEnv("ECR_CREDENTIALS_URL", "https://api.openmind.com/api/core/ota/ecr/credentials")
-	queueFile := config.GetEnv("OTA_AGENT_QUEUE_FILE", ".ota/agent_queue.json")
+	queueFile := config.GetEnv("OTA_AGENT_QUEUE_FILE", "data/agent_queue.json")
 	configSyncURL := config.GetEnv("CONFIG_SYNC_URL", "https://api.openmind.com/api/core/ota/config/manifest")
 	configDir := config.GetEnv("OM1_CONFIG_DIR", "/home/openmind/om1/om1/config")
+	autoUpdateURL := config.GetEnv("AUTO_UPDATE_URL", "https://api.openmind.com/api/core/ota/auto_update")
+	autoUpdateFile := config.GetEnv("OTA_AGENT_AUTO_UPDATE_FILE", "data/auto_update.json")
+	versionsURL := config.GetEnv("OTA_VERSIONS_URL", "https://assets.openmind.com/ota/checksums.json")
+	chargingStatusURL := config.GetEnv("CHARGING_STATUS_URL", "http://localhost:5000/charging/status")
 	apiKey := os.Getenv("OM_API_KEY")
 	apiKeyID := os.Getenv("OM_API_KEY_ID")
 
@@ -42,6 +46,13 @@ func main() {
 	}
 
 	a := agent.New(base, dockerStatusURL, apiKey, configSyncURL, configDir)
+
+	a.EnableAutoUpdate(agent.AutoUpdateOptions{
+		SettingsURL: autoUpdateURL,
+		VersionsURL: versionsURL,
+		ChargingURL: chargingStatusURL,
+		StateFile:   autoUpdateFile,
+	})
 
 	base.Start()
 	a.Start()

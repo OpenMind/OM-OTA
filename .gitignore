@@ -6,6 +6,7 @@
 
 # Runtime state (OTA cache)
 .ota
+data/
 
 # Local env
 .env
