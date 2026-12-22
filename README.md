@@ -51,12 +51,12 @@ Configuration is provided via environment variables.
 export OM_API_KEY="your-api-key"
 export OM_API_KEY_ID="your-api-key-id"
 export OTA_AGENT_SERVER_URL="wss://api.openmind.com/api/core/ota/agent"
-export OTA_AGENT_QUEUE_FILE=".ota/agent_queue.json"
+export OTA_AGENT_QUEUE_FILE="data/agent_queue.json"
 export DOCKER_STATUS_URL="https://api.openmind.com/api/core/ota/agent/docker"
 # optional:
 export ECR_CREDENTIALS_URL="https://api.openmind.com/api/core/ota/ecr/credentials"
 export AUTO_UPDATE_URL="https://api.openmind.com/api/core/ota/auto_update"
-export OTA_AGENT_AUTO_UPDATE_FILE=".ota/auto_update.json"
+export OTA_AGENT_AUTO_UPDATE_FILE="data/auto_update.json"
 export OTA_VERSIONS_URL="https://assets.openmind.com/ota/checksums.json"
 export CHARGING_STATUS_URL="http://localhost:5000/charging/status"
 ```
