@@ -61,21 +61,6 @@ export OTA_VERSIONS_URL="https://assets.openmind.com/ota/checksums.json"
 export CHARGING_STATUS_URL="http://localhost:5000/charging/status"
 ```
 
-#### Auto-update while charging
-
-When auto-update is enabled for the robot in the portal, the agent checks every minute whether the robot is charging, according to the orchestrator, and if so updates one outdated container at a time. If the charging status is unavailable, nothing is updated.
-
-| Channel | Installs |
-|---|---|
-| `stable` | the newest `vX.Y.Z` release |
-| `beta` | the newest release, beta or stable |
-| `latest` | the current `latest` build |
-
-- Containers running `latest` only follow the `latest` channel. Install a release once to move them to `stable` or `beta`. Versions are never downgraded.
-- The image is downloaded before the running container is stopped. If the robot leaves the charger during the download, the update waits for the next charge.
-- If the new container doesn't stay up for a minute, the previous version is restored, and that build isn't tried again.
-- `ota_agent` and `ota_updater` are not updated automatically.
-
 ### Updater
 
 ```bash
