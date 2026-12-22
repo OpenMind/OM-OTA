@@ -16,7 +16,7 @@ func main() {
 
 	serverURL := config.GetEnv("OTA_UPDATER_SERVER_URL", "wss://api.openmind.com/api/core/ota/updater")
 	ecrCredentialsURL := config.GetEnv("ECR_CREDENTIALS_URL", "https://api.openmind.com/api/core/ota/ecr/credentials")
-	queueFile := config.GetEnv("OTA_UPDATER_QUEUE_FILE", ".ota/updater_queue.json")
+	queueFile := config.GetEnv("OTA_UPDATER_QUEUE_FILE", "data/updater_queue.json")
 	apiKey := os.Getenv("OM_API_KEY")
 	apiKeyID := os.Getenv("OM_API_KEY_ID")
 
