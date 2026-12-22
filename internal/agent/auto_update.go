@@ -41,9 +41,8 @@ type chargingStatus struct {
 }
 
 type autoUpdater struct {
-	agent *Agent
-	opts  AutoUpdateOptions
-
+	agent      *Agent
+	opts       AutoUpdateOptions
 	mu         sync.Mutex
 	attempted  map[string]string
 	retryAfter map[string]time.Time

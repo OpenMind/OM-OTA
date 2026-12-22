@@ -11,12 +11,11 @@ import (
 
 // ActionHandlers implements the OTA action types (upgrade/start/stop/...).
 type ActionHandlers struct {
-	docker     *DockerManager
-	progress   *ProgressReporter
-	files      *FileManager
-	ecr        *ECRHandler
-	downloader *s3.Downloader
-
+	docker         *DockerManager
+	progress       *ProgressReporter
+	files          *FileManager
+	ecr            *ECRHandler
+	downloader     *s3.Downloader
 	autoUpdateGate func() bool
 	healthWindow   time.Duration
 	healthInterval time.Duration
@@ -25,12 +24,11 @@ type ActionHandlers struct {
 // NewActionHandlers wires the handlers with their collaborators.
 func NewActionHandlers(docker *DockerManager, progress *ProgressReporter, files *FileManager, ecr *ECRHandler, downloader *s3.Downloader) *ActionHandlers {
 	return &ActionHandlers{
-		docker:     docker,
-		progress:   progress,
-		files:      files,
-		ecr:        ecr,
-		downloader: downloader,
-
+		docker:         docker,
+		progress:       progress,
+		files:          files,
+		ecr:            ecr,
+		downloader:     downloader,
 		healthWindow:   time.Minute,
 		healthInterval: 5 * time.Second,
 	}
