@@ -67,7 +67,7 @@ export CHARGING_STATUS_URL="http://localhost:5000/charging/status"
 export OM_API_KEY="your-api-key"
 export OM_API_KEY_ID="your-api-key-id"
 export OTA_UPDATER_SERVER_URL="wss://api.openmind.com/api/core/ota/updater"
-export OTA_UPDATER_QUEUE_FILE=".ota/updater_queue.json"
+export OTA_UPDATER_QUEUE_FILE="data/updater_queue.json"
 ```
 
 ### Terminal (host-native, not Docker)
