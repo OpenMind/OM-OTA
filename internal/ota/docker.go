@@ -86,11 +86,10 @@ func (d *DockerManager) StopDockerServices(compose map[string]any) error {
 
 	var stopped, failed []string
 	for serviceName, cfg := range services {
-		for _, cn := range containersToStop(containerName(serviceName, cfg)) {
-			if err := d.stopOne(serviceName, cn, &stopped); err != nil {
-				zap.S().Errorw("Error stopping service", "service", serviceName, "container", cn, "error", err)
-				failed = append(failed, serviceName)
-			}
+		cn := containerName(serviceName, cfg)
+		if err := d.stopOne(serviceName, cn, &stopped); err != nil {
+			zap.S().Errorw("Error stopping service", "service", serviceName, "container", cn, "error", err)
+			failed = append(failed, serviceName)
 		}
 	}
 
@@ -591,15 +590,6 @@ func servicesMap(compose map[string]any) map[string]any {
 		return nil
 	}
 	return s
-}
-
-var legacyContainerNames = map[string][]string{
-	"sensor":          {"om1_sensor"},
-	"video_processor": {"om1_video_processor"},
-}
-
-func containersToStop(cn string) []string {
-	return append([]string{cn}, legacyContainerNames[cn]...)
 }
 
 func nameFilter(cn string) string {
